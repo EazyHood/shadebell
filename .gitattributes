@@ -9,3 +9,5 @@ tests/schedules/*.mjs -text whitespace=cr-at-eol
 licenses/*.txt -text -whitespace
 # Self-contained generated artifact, including upstream Three.js shaders.
 docs/index.html -text -diff -whitespace linguist-generated=true
+examples/field-*.html -text -diff -whitespace linguist-generated=true
+examples/minutes.csv -text whitespace=cr-at-eol

@@ -79,7 +79,21 @@ const fragmentShader=`
       float d=max(q.x,q.y);
       visibility=min(visibility,.16+.84*smoothstep(-.025,.035,d));
     }
-    if(abs(object+5.)<.45) contact*=.83+.17*smoothstep(.0,.26,point.y);
+    if(abs(object+5.)<.45) {
+      contact*=.79+.21*smoothstep(.0,.25,point.y);
+      float f=min(min(desk.z/.9,desk.w/.4),1.6);
+      vec2 uv=(p-desk.xy)/f;
+      if(deskH>=.12 && abs(point.y-deskH)<.001 && n.y>.8){
+        float openBook=length(max(abs(uv-vec2(0.,.056))-vec2(.254,.178),0.));
+        float stack=length(max(abs(uv+vec2(.596*desk.z/f,0.))-vec2(.133,.168),0.));
+        float pencil=max(0.,length(uv-vec2(.58*desk.z/f,-.089))-.071);
+        contact*=1.-.33*exp(-min(openBook,min(stack,pencil))*74.);
+        base*=1.+.014*sin(uv.y*266.+1.8*sin(uv.x*11.+uv.y*17.));
+      }
+      if(point.y<deskH-.055*f) {
+        contact*=.95-.33*exp(-max(0.,deskH-point.y)*6.);
+      }
+    }
     if(abs(object+2.)<.45)contact*=.88;
     visibility=mix(.24,visibility,shadowOn);
     vec3 amb = vec3(.566,.668,.756)*sky;
@@ -135,7 +149,8 @@ export function makeModel(canvas,onFailure) {
     shadowOn:{value:1},tileSize:{value:1}
   }
   const material=new ShaderMaterial({uniforms, vertexShader,fragmentShader})
-  let yard,shade,desk,site,blocks,mode,illustrate,yaw=-25,tilt=41
+  let yard,shade,desk,shadow,site,blocks,mode,illustrate,yaw=-25,tilt=41
+  let focus=null,detailEdges=[]
   let width=0,height=0,corners=[], zoom=1,offsetX=0,offsetY=0
   function rebuild(next,scenario,example) {
     const changed=next!==site
@@ -161,12 +176,19 @@ export function makeModel(canvas,onFailure) {
     if(changed) {
       if(shade){
         shade.geometry.dispose();shade.material.dispose()
+        shadow.geometry.dispose();shadow.material.dispose()
         desk.geometry.dispose()
-        scene.remove(shade,desk)
+        scene.remove(shade,desk,shadow)
       }
       shade=baseShadow(W,D)
+      shadow=baseShadow(table.w*.92,table.d*.92)
       desk=new Mesh(buildDesk(table),material)
-      scene.add(shade,desk)
+      scene.add(shade,desk,shadow)
+      detailEdges=[]
+      desk.geometry.computeBoundingBox()
+      const {min,max}=desk.geometry.boundingBox
+      for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z])
+        detailEdges.push(new Vector3(x,y,z))
     }
     // Frame all heights at the upper bound to keep the camera steady.
     corners=[]
@@ -183,20 +205,22 @@ export function makeModel(canvas,onFailure) {
     yaw=angle
     tilt=Math.max(21,Math.min(80,elevation))
     if(!site || !width || !height) return
-    const center=new Vector3(site.width/2,0,site.depth/2)
+    const center=focus?new Vector3(focus.x,0,focus.y):new Vector3(site.width/2,0,site.depth/2)
     const a=radians(yaw),t=radians(tilt)
     const direction=new Vector3(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t))
-    camera.position.copy(center).addScaledVector(direction,360)
+    camera.position.copy(center).addScaledVector(direction,focus?20:360)
+    camera.far=focus?45:1000
     camera.lookAt(center)
     camera.updateMatrixWorld()
-    const points=corners.map(c=>c.clone().applyMatrix4(camera.matrixWorldInverse))
+    const points=focus?detailEdges.map(c=>c.clone().add(center).applyMatrix4(camera.matrixWorldInverse)):
+      corners.map(c=>c.clone().applyMatrix4(camera.matrixWorldInverse))
     const extents=k=>{
       const values=points.map(p=>p[k])
       return [Math.min(...values),Math.max(...values)]
     }
     const [left,right]=extents('x'), [bottom,top]=extents('y')
     const aspect=width/height
-    const halfHeight=Math.max((right-left)/aspect,top-bottom)*.548 / zoom
+    const halfHeight=Math.max((right-left)/aspect,top-bottom)*(focus?.59:.548)/zoom
     const midX=(left+right)*.5+offsetX,midY=(top+bottom)*.5+offsetY
     Object.assign(camera,{
       left:midX-halfHeight*aspect,right:midX+halfHeight*aspect,
@@ -217,9 +241,14 @@ export function makeModel(canvas,onFailure) {
     const q=v.set(x,h,y).project(camera)
     return [(q.x+1)*width/2,(1-q.y)*height/2]
   }
-  function draw(sample,spot){
+  function draw(sample,spot,detail=false){
     if(!site || !width || !height)return
     const {table}=site
+    const subject=detail?spot:null
+    if(focus!==subject){focus=subject;orient(yaw,tilt)}
+    shade.visible=yard.visible=!detail
+    shadow.visible=detail
+    shadow.position.set(spot.x,-.003,spot.y)
     desk.position.set(spot.x,0,spot.y)
     uniforms.desk.value.set(spot.x,spot.y,table.w/2,table.d/2)
     const ray=sample.sun.ray
@@ -231,7 +260,8 @@ export function makeModel(canvas,onFailure) {
   return {
     destroy(){
       yard?.geometry.dispose();desk?.geometry.dispose()
-      shade?.geometry.dispose();shade?.material.dispose();material.dispose()
+      shade?.geometry.dispose();shade?.material.dispose()
+      shadow?.geometry.dispose();shadow?.material.dispose();material.dispose()
       renderer.dispose();renderer.forceContextLoss()
     },
     rebuild,orient,size,draw,point,get yaw(){return yaw},get tilt(){return tilt},

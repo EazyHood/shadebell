@@ -19,7 +19,8 @@ function seeded(seed) {
 function workshop() {
   const positions=[],normals=[],colors=[],ids=[]
   const basic=new BoxGeometry(1,1,1), leaf=new DodecahedronGeometry(1,0)
-  const cylinder=new CylinderGeometry(.5,.5,1,12)
+  const cylinder=new CylinderGeometry(.5,.5,1,16)
+  const pencil=new CylinderGeometry(.085,.5,1,8)
   const vase=new CylinderGeometry(.5,.36,1,12)
   const v=new Vector3(), q=new Quaternion(), m=new Matrix4(), n=new Matrix3()
   const e=new Euler(),scale=new Vector3(),p=new Vector3(),color=new Color()
@@ -53,11 +54,12 @@ function workshop() {
       g.setAttribute(name,new Float32BufferAttribute(array,size))
     }
     g.computeBoundingSphere()
-    for(const part of [basic,leaf,cylinder,vase]) part.dispose()
+    for(const part of [basic,leaf,cylinder,vase,pencil]) part.dispose()
     return g
   }
   return {box,soft,finish,setId(x){id=x},
-    round:(...a)=>add(cylinder,...a), plant:(...a)=>add(leaf,...a), pot:(...a)=>add(vase,...a)}
+    round:(...a)=>add(cylinder,...a), tip:(...a)=>add(pencil,...a),
+    plant:(...a)=>add(leaf,...a), pot:(...a)=>add(vase,...a)}
 }
 
 function stripeSet(kit,x,y,w,d,h) {
@@ -242,32 +244,109 @@ export function buildDesk(table) {
   const kit=workshop(),{box,soft,round}=kit
   const {w,d,h}=table, f=Math.min(w/1.8,d/.8,1.6)
   kit.setId(-5)
-  const top=Math.min(.10*f,Math.max(h*.18,.014))
+  const top=Math.min(.081*f,Math.max(h*.19,.012))
   soft(0,h-top*.5,0,w,top,d,.023*f,0xffb43e)
+  soft(0,h-top*.61,0,w+.001*f,top*.095,d+.001*f,.003*f,0xd66c27)
   if(h>top+.035){
+    const height=h-top,shoe=Math.min(.036*f,height*.15),cross=Math.min(.062*f,height*.18)
     for(const sign of [-1,1]){
       for(const edge of [-1,1]){
-        round(sign*w*.416,(h-top)*.5,edge*d*.369,.09*f,h-top,.09*f,0x304c43)
-        round(sign*w*.416,.028,edge*d*.369,.12*f,.057,.12*f,0x203b3b)
+        const x=sign*w*.416,y=edge*d*.369
+        round(x,height*.5,y,.078*f,height,.078*f,0x186560)
+        round(x,shoe*.5,y,.103*f,shoe,.103*f,0x173b38)
+        round(x,height-cross*.38,y,.099*f,cross*.76,.099*f,0xa44b25)
+        round(x,shoe*1.2,y,.084*f,.4*shoe,.084*f,0xffbc55)
       }
-      box(sign*w*.416,h*.38,0,.054*f,.052*f,d*.74,0x297663)
+      box(sign*w*.416,height*.38,0,.046*f,cross*.86,d*.74,0x135657)
+      box(sign*w*.416,height-cross*.5,0,.064*f,cross,d*.74,0x205252)
+      box(0,height-cross*.5,sign*d*.369,w*.833,cross,.052*f,0x205252)
     }
-    box(0,h-top*1.22,0,w*.93,top*.53,d*.83,0xcf612c)
   }
   if (h<.12)return kit.finish()
-  // Open paperback, ribbon, three bound books and a pencil holder.
-  for(const s of [-1,1]){
-    box(s*f*.12,h+.014*f,.07*f,.248*f,.018*f,.326*f,0x26594c)
-    box(s*f*.116,h+.045*f,.07*f,.222*f,.045*f,.311*f,0xfff2d2,.09*s)
-    for(let i=0;i<5;i++)box(s*f*.114,h+.072*f,f*(-.015+i*.038),f*.14,.004*f,.008*f,0x907d64, .09*s)
-  }
-  box(.018*f,h+.061*f,.106*f,.018*f,.008*f,.335*f,0xe5543d)
-  for(let j=0;j<3;j++){
-    const xx=-w*.298,h0=h+j*f*.065
-    box(xx,h0+f*.025,0,.256*f,.05*f,.34*f,palette.chalk,0,(j-1)*.11)
-    box(xx,h0+f*.057,0,.284*f,.018*f,.355*f,[palette.coral,palette.fir,palette.coral][j],0,(j-1)*.11)
-  }
-  round(w*.27,h+.094*f,-.07*f,.15*f,.19*f,.15*f,0x268373)
-  for(let j=-1;j<2;j++)round(w*.27+j*.029*f,h+.198*f,-.07*f,.02*f,.235*f,.02*f,[palette.ink,palette.coral,palette.chalk][j+1],-.16*j)
+  openBook(kit,h,f)
+  stack(kit,-w*.298,h,f)
+  pencils(kit,w*.29,h,f)
   return kit.finish()
+}
+
+// The cover lies on the tabletop. The two leaves meet at the spine.
+function openBook({box,round,soft},h,f) {
+  soft(0,h+.006*f,.056*f,.512*f,.012*f,.358*f,.005*f,0x154747)
+  box(0,h+.027*f,.056*f,.037*f,.03*f,.349*f,0x28604e)
+  for(const side of [-1,1]){
+    const angle=-side*.050
+    // A coordinate frame over each page keeps all printed marks coplanar.
+    function onPage(shape,u,v,z,sx,sy,sz,color){
+      const localX=side*(u-.123), y=z-.019
+      const x=side*.123+localX*Math.cos(angle)-y*Math.sin(angle)
+      const level=.035+localX*Math.sin(angle)+y*Math.cos(angle)
+      shape(x*f,h+level*f,v*f,sx*f,sy*f,sz*f,color,angle)
+    }
+    box(side*.122*f,h+.018*f,.056*f,.236*f,.012*f,.336*f,0xeccf9d)
+    onPage(box,.123,.056,.019,.235,.035,.336,0xffe7bb)
+    onPage(box,.123,.056,.037,.234,.002,.335,0xfff7dc)
+    for(const y of [.010,.017,.024])
+      onPage(box,.2405,.056,y,.0009,.0012,.334,0xbc996f)
+    const ink=(x,y,w,d,c,z=.0386)=>onPage(box,x,y,z,w,.001,d,c)
+    if(side<0){
+      // The book repeats the painted sunrise on the outside of the school.
+      ink(.125,.034,.168,.204,0xf5c354)
+      onPage(round,.123,.009,.0397,.099,.001,.099,0xffefb8)
+      for(let k=0;k<14;k++){
+        const r=.014+.052*(.54+.46*Math.cos(k*.47))
+        ink(.203-k*.012,.082-r*.5,.0121,r,0xe97c44,.0408)
+      }
+      ink(.125,.104,.168,.065,0x24766c,.0419)
+      ink(.116,.097,.043,.004,0xfee8a9,.043)
+      ink(.136,.109,.066,.003,0xfee8a9,.043)
+      ink(.124,.165,.111,.005,0xa75333)
+    }else{
+      ink(.096,-.058,.107,.013,0xb3512e)
+      for(const [j,l] of [.16,.151,.169,.145,.082,0,.15,.168,.13,.076].entries()){
+        if(l)ink(.039+l*.5,-.015+j*.019,l,.004,j===0?0x28594e:0x9a8d75)
+      }
+      ink(.121,.197,.014,.004,0xa75333)
+    }
+  }
+  box(0,h+.061*f,.062*f,.021*f,.003*f,.321*f,0xea5631)
+  box(0,h+.032*f,.231*f,.021*f,.064*f,.004*f,0xc9472c,0,0,-.25)
+  box(0,h+.002*f,.262*f,.021*f,.003*f,.05*f,0xe3562b)
+}
+
+function stack({box,round},cx,h,f){
+  for(let j=0;j<3;j++){
+    const angle=[.09,-.048,-.19][j],level=h+j*f*.059
+    const color=[palette.coral,palette.fir,0x1c4860][j]
+    function bound(x,y,t,u,v,l,c) {
+      box(cx+(x*Math.cos(angle)+y*Math.sin(angle))*f,level+t*f,
+        (y*Math.cos(angle)-x*Math.sin(angle))*f,u*f,v*f,l*f,c,0,angle)
+    }
+    bound(0,0,.0295,.251,.043,.324,palette.chalk)
+    for(const t of [.004,.055])bound(0,0,t,.27,.008,.342,color)
+    bound(-.13,0,.03,.012,.05,.342,color)
+    if(j===2){
+      bound(-.117,0,.0594,.005,.0008,.342,0xd39844)
+      bound(.005,.108,.0596,.108,.001,.008,0xffdda1)
+      round(cx-.007*f,level+.06*f,-.035*f,.107*f,.002*f,.107*f,0xffaf35)
+      bound(0,-.015,.0618,.159,.001,.019,0x47b0a1)
+      bound(0,.01,.0618,.159,.001,.009,palette.chalk)
+    }
+  }
+}
+
+function pencils({round,tip},x,h,f) {
+  const z=-.089*f
+  round(x,h+.084*f,z,.146*f,.168*f,.146*f,0x2d8877)
+  round(x,h+.016*f,z,.151*f,.014*f,.151*f,0x215753)
+  round(x,h+.166*f,z,.156*f,.013*f,.156*f,0x38a294)
+  round(x,h+.172*f,z,.132*f,.002*f,.132*f,0x16483d)
+  for(let j=-1;j<2;j++){
+    const a=-.159*j,high=[.294,.345,.326][j+1]
+    function part(shape,t,r,len,c){
+      shape(x+f*(.006*j-Math.sin(a)*t),h+f*t*Math.cos(a),z+j*f*.015,r*f,len*f,r*f,c,a)
+    }
+    part(round,(high+.10)/2,.022,high-.10,[0xffd073,0xf65932,palette.ink][j+1])
+    part(tip,high+.022,.022,.044,0xf8e3b1)
+    part(tip,high+.044,.005,.009,0x222836)
+  }
 }
