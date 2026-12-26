@@ -56,6 +56,20 @@ export function analyze(site) {
 export const indices = p => [p.a,p.b]
 export const equals = (p,chosen)=>!!p && p.a===chosen[0] && p.b===chosen[1]
 
+// Inspect the most sunlit sample, separately from the two break averages.
+// The gap is absent from records. Earliest wins an exact tie.
+export function thinnest(site,study,chosen,slot=null) {
+  if(!study.ok)return null
+  let worst=null
+  for(const [j,{minute}] of study.records.entries()) {
+    const i=atBreak(site,minute)
+    if(slot!==null && i!==slot)continue
+    const ratio=study.signals.low[j][chosen[i]]
+    if(!worst || ratio<worst.ratio)worst={minute,ratio,i}
+  }
+  return worst
+}
+
 export function evaluatePlan(result,chosen,key='low') {
   if(!result.ok)return null
   const rows=result.rows[key], [i,j]=chosen

@@ -1,13 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readPlan, siteFrom, issues, findSpace, checkPlan, layoutOrigin, serialize, blankLog } from '../src/site.js'
-import { analyze, indices, markReadings, countChecks, reconcile, shadowAt } from '../src/study.js'
+import { analyze, indices, markReadings, countChecks, reconcile, shadowAt, thinnest } from '../src/study.js'
 import { barriers } from '../src/carry.js'
 
 function small(){
   return {...siteFrom('empty'),width:4,depth:4,table:{w:2,d:1.25,h:.75},
     spots:[{x:2,y:2,name:'A'}],blocks:[{x:0,y:0,w:4,d:1,h:1}]}
 }
+test('the least shaded minute belongs to the selected pair, excluding the gap',()=>{
+  const s=siteFrom(),r=analyze(s)
+  const a=thinnest(s,r,[0,2])
+  assert.equal(a.minute,599)
+  assert.ok(Math.abs(a.ratio-.3990171209017985)<1e-10)
+  assert.equal(thinnest(s,r,[0,2],1).minute,840)
+  assert.equal(thinnest(s,r,[0,0]).minute,840)
+  assert.equal(thinnest(s,r,[2,2]).minute,540)
+  assert.equal(thinnest(s,r,[1,1]).minute,599)
+})
 test('the automatic place fits even when only the exact edge center is legal',()=>{
   const s=small()
   const first=findSpace(s,'spot')

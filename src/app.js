@@ -21,7 +21,7 @@ dialog.setAttribute('aria-labelledby','dialog-title')
 document.body.append(dialog)
 const fileInput=document.createElement('input')
 fileInput.type='file';fileInput.accept='.json,application/json';fileInput.hidden=true;document.body.append(fileInput)
-const sceneActions=['ccw','cw','reset','three','flat','play','moment']
+const sceneActions=['ccw','cw','reset','three','flat','play','moment','least']
 function announce(msg){
   clearTimeout(clearNote);live.textContent=msg
   clearNote=setTimeout(()=>{live.textContent=''},2400)
@@ -264,7 +264,7 @@ fileInput.addEventListener('change',async()=>{
   if(!file)return
   fileInput.value=''
   try{
-    if(file.size>40000)throw new RangeError('format')
+    if(file.size>40000)throw new RangeError('large')
     const {site,plan,checks}=readPlan(await file.text())
     const check=analyze(site)
     if(!check.ok&&checks.join('').replaceAll('?',''))throw new RangeError('format')

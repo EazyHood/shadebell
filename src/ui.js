@@ -71,6 +71,7 @@ export function errorText(code) {
   const spot=alphabet[+i],block=1+Number(i)
   return ({
     format:t('Choose a valid Shadebell plan (.json).','Elige un plano válido de Shadebell (.json).'),
+    large:t('This file exceeds 40 KB. Choose a smaller Shadebell JSON plan.','El archivo supera 40 kB. Elige un plano JSON de Shadebell más pequeño.'),
     name:t('Give the site a short name without markup or formula prefixes.','Pon un nombre corto al patio, sin etiquetas ni prefijos de fórmula.'),
     date:t('Use a real date between 2000 and 2099.','Usa una fecha válida entre 2000 y 2099.'),
     coord:t('Use latitude −90 to 90, longitude −180 to 180 and a bearing from 0 to 359.99°.','Latitud de −90 a 90, longitud de −180 a 180 y orientación de 0 a 359,99°.'),

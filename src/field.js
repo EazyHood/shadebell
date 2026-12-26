@@ -1,5 +1,5 @@
 import { utc, alphabet, toHHMM } from './site.js'
-import { countChecks, markReadings, frame, evaluatePlan, reconcile } from './study.js'
+import { countChecks, markReadings, frame, evaluatePlan, reconcile, thinnest } from './study.js'
 import { overhead } from './map.js'
 import { t, language, esc, ico, btn, day, times, num, measure, slotName, percent, fix, by, top, download } from './ui.js'
 
@@ -50,12 +50,13 @@ export function sheetPaper(data,interactive){
    <div class="paper-grid">
       ${measures.map((m,i)=>{
        const p=site.spots[plan[i]], f=frame(site,m.minute,'mid')
-       const ray=m.sun.ray
+       const ray=m.sun.ray,least=thinnest(site,study,plan,i)
        return `<section>
         <h4>${slotName(i)} · ${times(site.breaks[i])}</h4>
         <p class="target"><b>${alphabet[plan[i]]} · ${esc(p.name)}</b> <span>X ${measure(p.x)} m · Y ${measure(p.y)} m</span></p>
         <div class="sheet-map">${overhead(site,{phase:f,selected:plan[i],activeOnly:true,labels:true,id:'field-'+i})}</div>
         <p class="detail">${t('Lower estimate for this break','Cota inferior del recreo')} · <b>${percent(chosen.scores[i])}</b></p>
+        <p class="detail">${t('Least shade','Menos sombra')} · ${toHHMM(least.minute)}:30 · <b>${percent(least.ratio)}</b></p>
         <div class="inspection">
           <div><h5>${t('Check at','Verificar a las')}</h5><strong>${toHHMM(m.minute)}:30</strong></div>
           <div class="dots" aria-hidden="true">${m.marks.map((p,k)=>`<b style="left:${p.u*100}%;top:${p.v*100}%">${k+1}</b>`).join('')}</div>

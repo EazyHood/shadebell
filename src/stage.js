@@ -1,6 +1,6 @@
 import { makeModel } from './model.js'
 import { alphabet, utc, toHHMM } from './site.js'
-import { placeIndex, frame, atBreak, checkpoint } from './study.js'
+import { placeIndex, frame, atBreak, checkpoint, thinnest } from './study.js'
 import { placePins, overhead, planPoint, compass, closeUp } from './map.js'
 import { esc, t, ico, btn, ib, num, fix, percent, day, times, by, clamp, slotName } from './ui.js'
 
@@ -31,7 +31,7 @@ export function boardMarkup(site, sample){
         ${ib('reset','reset',t('Reset view','Restaurar vista'))}
         ${ib('cw','rightTurn',t('Rotate right','Girar a la derecha'))}
       </div>
-      <div id="flatKey" hidden>${t('Top view','Vista superior')}</div>
+      <div id="flatKey" hidden><span>${t('Top view','Vista superior')}</span></div>
     </div>
     <div class="time-box">
       <div class="clockbar">
@@ -45,17 +45,30 @@ export function boardMarkup(site, sample){
         <input type="range" min="${b1[0]}" max="${b2[1]-1}" step="1" id="clock" aria-label="${t('Local time','Hora local')}"/>
       </div>
       <div class="milestones">
-        ${[b1,b2].map((b,i)=>`<button data-a="moment" data-i="${i}" type="button"><i></i>${times(b)}</button>`).join('')}
+        <button data-a="moment" data-i="0" type="button"><i></i>${times(b1)}</button>
+        <button data-a="least" id="least" type="button" hidden></button>
+        <button data-a="moment" data-i="1" type="button"><i></i>${times(b2)}</button>
       </div>
     </div>
   </section>`
 }
 
-function curve(site){
+function curve(site,study,chosen){
   const start=site.breaks[0][0], end=site.breaks[1][1], span=end-start-1
   const x=m=>12+(m-start)*576/span
-  const bars=site.breaks.map(([a,b])=>
-    `<rect x="${x(a)-3}" y="22" width="${x(b-1)-x(a)+6}" height="11" rx="4" fill="#69a492"/>`).join('')
+  let cursor=0
+  const bars=site.breaks.map(([a,b],i)=>{
+    const base=`<rect x="${x(a)-3}" y="22" width="${x(b-1)-x(a)+6}" height="11" rx="3" fill="${study.ok?'#efb956':'#a3ada0'}"/>`
+    if(!study.ok)return base
+    const segs=[]
+    for(let m=a;m<b;m++) {
+      const shade=study.signals.low[cursor++][chosen[i]]
+      const left=m===a?x(m)-3:x(m-.5)
+      const right=m===b-1?x(m)+3:x(m+.5)
+      if(shade)segs.push(`M${left} 33V${33-11*shade}H${right}V33Z`)
+    }
+    return base+`<path d="${segs.join('')}" fill="#287264"/>`
+  }).join('')
   const ticks=[]
   const increment=span>600?60:span>180?30:span>50?10:5
   for(let m=Math.ceil(start/increment)*increment;m<end;m+=increment){
@@ -78,7 +91,20 @@ export function makeBoard(data,announce) {
     announce(t('3D is unavailable. The plan uses the same calculations.','Sin vista 3D. El plano usa los mismos cálculos.'))
   })}
   const [start,end]=[site.breaks[0][0],site.breaks[1][1]-1]
-  by('strip').innerHTML=curve(site)
+  let weakest
+  function ribbon(){
+    by('strip').innerHTML=curve(site,study,data.plan)
+    weakest=thinnest(site,study,data.plan)
+    const button=by('least')
+    button.hidden=!weakest
+    if(weakest){
+      button.innerHTML=`${ico('sun',16)}<span>${t('Least shade','Menos sombra')}</span><b>${toHHMM(weakest.minute)}</b>`
+      const info=t('Show the least shaded minute across both breaks','Mostrar el minuto con menos sombra de ambos recreos')
+      button.title=info
+      button.setAttribute('aria-label',info+' · '+toHHMM(weakest.minute)+' · '+percent(weakest.ratio))
+    }
+  }
+  ribbon()
   function initModel(){
     if(model || broken)return
     try{
@@ -112,7 +138,7 @@ export function makeBoard(data,announce) {
     by('compass').innerHTML=compass(theta,nowFrame.sun.az,!!nowFrame.sun.ray)
     const badge=by('compass').getBoundingClientRect(),bounds=stage.getBoundingClientRect()
     const marks=placePins(points,w,h,labels[0].getBoundingClientRect().width||34,
-      {right:badge.right-bounds.left,bottom:badge.bottom-bounds.top})
+      plan?{right:-100,bottom:-100}:{right:badge.right-bounds.left,bottom:badge.bottom-bounds.top})
     const links=[]
     labels.forEach((el,i)=>{
       const [x,y]=marks[i],[u,v]=points[i]
@@ -137,6 +163,7 @@ export function makeBoard(data,announce) {
     clock.setAttribute('aria-valuetext',`${toHHMM(minute)}, ${title}, ${alphabet[spot]}, ${active?percent(reading.ratio)+' '+t('shaded','en sombra'):t('low sun','sol bajo')}`)
     by('now').textContent=toHHMM(minute)
     by('timeinfo').textContent=title
+    by('least').setAttribute('aria-current',String(weakest?.minute===minute))
     by('zoom').innerHTML=closeUp(reading)
     by('zoom').setAttribute('aria-label',t('Top view. Stripes show shade, yellow shows direct sun.','Vista en planta. Las rayas indican sombra y el amarillo indica sol.'))
     by('fraction').textContent=active?percent(reading.ratio):'—'
@@ -155,6 +182,7 @@ export function makeBoard(data,announce) {
     by('toFlat').setAttribute('aria-pressed',String(plan))
     by('orbit').hidden=plan
     by('flatKey').hidden=!plan
+    ;(plan?by('flatKey'):stage.parentElement).append(by('compass'))
     stage.classList.toggle('in-plan',plan)
     const hint=by('sceneHint')
     if(broken)hint.textContent=t('Plan view · 3D needs WebGL 2','Vista en plano · 3D requiere WebGL 2')
@@ -222,12 +250,13 @@ export function makeBoard(data,announce) {
   return {
     act(action,i){
       if(action==='play')toggle()
+      if(action==='least'&&weakest){stop();set(weakest.minute)}
       if(action==='moment'){stop();set(checkpoint(site.breaks[i]))}
       if(action==='three'||action==='flat')switchView(action==='flat')
       if(action==='cw'||action==='ccw'||action==='reset')rotate(action==='cw'?38:action==='ccw'?-38:0)
     },
     stop,
-    refresh(){stop();set(minute)},
+    refresh(){stop();ribbon();set(minute)},
     dispose(){
       stop();off=true;cancelAnimationFrame(anim);observer.disconnect()
       document.removeEventListener('visibilitychange',hide);model?.destroy()
