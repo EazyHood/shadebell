@@ -1,0 +1,21 @@
+{
+  "name": "shadebell",
+  "description": "Compare two school breaks, one reading table and at most one move.",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm test && npm run build && node tests/release.mjs",
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource-variable/fraunces": "6.0.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

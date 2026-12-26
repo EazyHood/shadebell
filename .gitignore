@@ -1,0 +1,12 @@
+node_modules/
+.cache/
+*.log
+*.tmp
+.env*
+*.local
+.DS_Store
+Thumbs.db
+__pycache__/
+playground/
+# Private local drive inventory notes
+LEEME.md

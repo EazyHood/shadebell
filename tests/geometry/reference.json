@@ -1,0 +1,23 @@
+{
+  "python": "3.14.5",
+  "shapely": "2.1.2",
+  "geos": "3.13.1",
+  "seed": 20261226,
+  "cases": 7289,
+  "groups": {
+    "analytic": 92,
+    "contact": 52,
+    "grazing": 80,
+    "random": 1024,
+    "turn": 1024,
+    "translation": 1024,
+    "elevation": 1024,
+    "height": 2048,
+    "order": 921
+  },
+  "fixture_sha256": "2c9c82fd6336c243ff668a51260881a3b224259659c32875e9a40482256d23d4",
+  "script_sha256": "61379dfe5ac617f3f5bc41108df4119b0c4da9ca15e792e3a087c56234ba7efc",
+  "max_reference_self_check": 1.2434497875801753e-14,
+  "partial_cases": 3903,
+  "absolute_tolerance": 1e-09
+}

@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "node": "v24.16.0",
+  "targetSha256": "a8d80e5523563a477315b122ed56b8c8cb69ea494f3fe7c99d18a8ac77c08bee",
+  "testSha256": "b9dbe2d25d29a75d39bb4a9601d3eac10805133122bfda728904bb59e23a48ef",
+  "seed": 1375208156,
+  "counts": {
+    "hand": 10,
+    "exhaustive": 81756,
+    "seeded": 6000,
+    "lists": 87766,
+    "expectedEntries": 720295,
+    "fullListsOf144": 143,
+    "diagonalOnly": 8101
+  },
+  "tradeoff": {
+    "fixed": {
+      "a": 0,
+      "b": 0,
+      "worst": 0.6,
+      "mean": 0.8,
+      "dist": 0
+    },
+    "best": {
+      "a": 1,
+      "b": 2,
+      "worst": 0.65,
+      "mean": 0.65,
+      "dist": 2
+    }
+  }
+}

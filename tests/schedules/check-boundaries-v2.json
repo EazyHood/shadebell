@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "node": "v24.16.0",
+  "targetSha256": "a8d80e5523563a477315b122ed56b8c8cb69ea494f3fe7c99d18a8ac77c08bee",
+  "testSha256": "9366ac8055a4a158f73af637f2e020f5d4e29088bb76161a115380970fe99a2e",
+  "triples": 127,
+  "evaluations": 381,
+  "failures": [],
+  "robustness": {
+    "missingSite": "RangeError",
+    "missingScore": "RangeError",
+    "nanScore": "RangeError"
+  }
+}

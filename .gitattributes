@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.jpg binary
+*.woff2 binary
+*.png binary
+*.webp binary
+# Keep the frozen audit scripts byte-for-byte for the recorded checksums.
+tests/schedules/*.mjs -text whitespace=cr-at-eol
+# Preserve upstream license texts.
+licenses/*.txt -text -whitespace

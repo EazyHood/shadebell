@@ -1,0 +1,14 @@
+{
+  "module_sha256": "69854b6297ee0080e43b55d2fb85d9e299536e7128c0e98f6e959d56514f320c",
+  "script_sha256": "07ba47dff0d0ecf259d14d99d4c2be6c0b70eb272d7a7c8de85491e2e518bb32",
+  "fixtures_sha256": "eb825ea44ac940be162e51566fe68b435deeb6e49ae6884cfe698a23892a4268",
+  "cases": 246,
+  "absolute_tolerance": 1e-09,
+  "worst": {
+    "label": "scene 665 moved",
+    "expected": 0.8544560285134128,
+    "observed": 0.8544560285126538,
+    "absolute_error": 7.590586081689916e-13
+  },
+  "failures": 0
+}

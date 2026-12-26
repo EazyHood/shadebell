@@ -1,0 +1,90 @@
+{
+  "status": "PASS",
+  "node": "v24.16.0",
+  "targetSha256": "a8d80e5523563a477315b122ed56b8c8cb69ea494f3fe7c99d18a8ac77c08bee",
+  "testSha256": "0f1ac08c4ff80b8dc246551b98afca758813cca16da1755e65122a9037199fe4",
+  "seed": 1541476916,
+  "totals": {
+    "examples": 28,
+    "small": 81756,
+    "square": 26244,
+    "random": 8192,
+    "reordered": 8192,
+    "swapped": 8192,
+    "largerLimit": 8192,
+    "orderedPairsConsidered": 4386711,
+    "evaluations": 140796,
+    "twelveSites": 17750,
+    "moves": 40402
+  },
+  "observations": {
+    "meanOnly": {
+      "a": 1,
+      "b": 2,
+      "worst": 0.4,
+      "mean": 0.7,
+      "dist": 2
+    },
+    "protectedChoice": {
+      "a": 0,
+      "b": 0,
+      "worst": 0.64,
+      "mean": 0.64,
+      "dist": 0
+    },
+    "rawPrecisionExample": {
+      "best": {
+        "a": 2,
+        "b": 1,
+        "worst": 0.5999999995099999,
+        "mean": 0.799999999755,
+        "dist": 1
+      },
+      "fixed": {
+        "a": 0,
+        "b": 0,
+        "worst": 0.60000000049,
+        "mean": 0.6500000002449999,
+        "dist": 0
+      },
+      "all": [
+        {
+          "a": 2,
+          "b": 1,
+          "worst": 0.5999999995099999,
+          "mean": 0.799999999755,
+          "dist": 1
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "worst": 0.60000000049,
+          "mean": 0.6500000002449999,
+          "dist": 0
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "worst": 0.1,
+          "mean": 0.55,
+          "dist": 0
+        },
+        {
+          "a": 2,
+          "b": 2,
+          "worst": 0.1,
+          "mean": 0.34999999975499996,
+          "dist": 0
+        },
+        {
+          "a": 1,
+          "b": 2,
+          "worst": 0.1,
+          "mean": 0.1,
+          "dist": 1
+        }
+      ]
+    }
+  },
+  "scope": "Synthetic two-session schedule choices. No field, solar, geometry or interface validation."
+}
