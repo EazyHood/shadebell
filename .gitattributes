@@ -7,3 +7,5 @@
 tests/schedules/*.mjs -text whitespace=cr-at-eol
 # Preserve upstream license texts.
 licenses/*.txt -text -whitespace
+# Self-contained generated artifact, including upstream Three.js shaders.
+docs/index.html -text -diff -whitespace linguist-generated=true

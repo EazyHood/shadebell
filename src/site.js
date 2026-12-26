@@ -1,3 +1,5 @@
+import { barriers } from './carry.js'
+
 // User-authored geometry has only numbers, labels and two local intervals.
 // No files, URLs, geolocation requests or HTML are part of a courtyard.
 export const maxBlocks = 12
@@ -97,7 +99,7 @@ export function issues(s) {
     if (!inSite(s,r)) return ['out:'+i]
     const bad = s.blocks.findIndex(b=>overlaps(r,b))
     if (bad>=0) return ['hit:'+i+':'+bad]
-    const prior=s.spots.slice(0,i).findIndex(p=>Math.hypot(p.x-spot.x,p.y-spot.y)<.1)
+    const prior=s.spots.slice(0,i).findIndex(p=>Math.hypot(p.x-spot.x,p.y-spot.y)<.1-1e-9)
     if (prior>=0) return ['same:'+i+':'+prior]
   }
   return []
@@ -107,7 +109,7 @@ export function checkPlan(site, pair) {
   if (!Array.isArray(pair) || pair.length!==2 || !Array.from(pair).every(i=>
       Number.isInteger(i) && i>=0 && i<site.spots.length)) return false
   const [a,b] = pair.map(i=>site.spots[i])
-  return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2) <= site.limit+1e-9
+  return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2) <= site.limit+1e-9 && barriers(site)[pair[0]][pair[1]]===-1
 }
 
 export function readPlan(text) {
@@ -139,21 +141,55 @@ export function utc(offset) {
 }
 export const round2=n=>Math.round(n*100)/100
 
+// Test alignments at the yard edges and beside each object as well as the
+// middle. With rectangular footprints, even a narrow slot has such a corner.
 export function findSpace(site,kind) {
-  const candidate = kind==='spot' ? site.table : {w:Math.min(3,site.width/3),d:1,h:3}
-  const w=round2(candidate.w), d=candidate.d
-  const all = site.blocks.concat(site.spots.map(p=>tableAt(site,p)))
-  const step=Math.max(.25,Math.min(site.width,site.depth)/80)
-  let best, merit = Infinity
-  for(let y=0; y<=site.depth-d+1e-9; y+=step) {
-    for(let x=0; x<=site.width-w+1e-9; x+=step) {
-      const r={x:round2(x),y:round2(y),w,d}
-      if(!inSite(site,r) || all.some(b=>overlaps(r,b))) continue
-      const score = (x+w/2-site.width/2)**2 + (y+d/2-(kind==='spot'?site.depth/2:0))**2
-      if(score<merit) {best=r;merit=score}
+  const spot=kind==='spot'
+  if(spot?site.spots.length>=maxSpots:site.blocks.length>=maxBlocks)return null
+  const tables=site.spots.map(p=>tableAt(site,p))
+  const all=site.blocks.concat(tables)
+  function attempt(w,d,share=false){
+    function axis(dim,pos,key,len){
+      const hi=dim-len
+      const anchors=new Set([0,hi,hi/2])
+      for(const obj of all) {
+        anchors.add(obj[pos]+obj[key])
+        anchors.add(obj[pos]-len)
+        anchors.add(obj[pos]+obj[key]+.25)
+        anchors.add(obj[pos]-len-.25)
+      }
+      if(share)for(const p of site.spots) {
+        anchors.add(p[pos]-len/2+.1)
+        anchors.add(p[pos]-len/2-.1)
+      }
+      return [...anchors].filter(v=>v>=-1e-9 && v<=hi+1e-9)
     }
+    const xs=axis(site.width,'x','w',w),ys=axis(site.depth,'y','d',d)
+    let best, merit=Infinity
+    const valid=item=>{
+      const r=spot ? tableAt(site,item) : item
+      if(!inSite(site,r) || (share?site.blocks:all).some(b=>overlaps(r,b)))return false
+      return !spot || site.spots.every(p=>Math.hypot(p.x-item.x,p.y-item.y)>=.1-1e-9)
+    }
+    for(const y of ys)for(const x of xs) {
+      const score=(x+w/2-site.width/2)**2+(y+d/2-(spot?site.depth/2:0))**2
+      if(score>=merit)continue
+      const exact=spot?{x:x+w/2,y:y+d/2,name:alphabet[site.spots.length]}:{x,y,w,d,h:3}
+      const close={...exact,x:round2(exact.x),y:round2(exact.y)}
+      const item=valid(close)?close:exact
+      if(valid(item)){best=item;merit=score}
+    }
+    return best??null
   }
-  if(!best) return null
-  if(kind==='spot') return {x:round2(best.x+w/2), y:round2(best.y+d/2),name:alphabet[site.spots.length]}
-  return {...best,h:3}
+  if(spot)return attempt(site.table.w,site.table.d)||attempt(site.table.w,site.table.d,true)
+  return attempt(round2(Math.min(3,site.width/3)),1)||attempt(1,1)||attempt(.25,.25)||attempt(.1,.1)
+}
+
+export function layoutOrigin(site) {
+  const match=(a,b)=>a.x===b.x&&a.y===b.y&&a.w===b.w&&a.d===b.d
+  return ['coast','fixed'].find(k=>{
+    const s=presets[k]
+    return site.width===s.width&&site.depth===s.depth&&site.blocks.length===s.blocks.length&&
+      site.blocks.every((r,i)=>match(r,s.blocks[i]))
+  }) ?? null
 }

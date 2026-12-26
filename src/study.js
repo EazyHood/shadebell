@@ -1,7 +1,8 @@
 import { tableAt, issues, checkPlan } from './site.js'
 import { sampleSun } from './sun.js'
 import { crop, projections, tabletop } from './shape.js'
-import { solvePairs, pair } from './plan.js'
+import { pair } from './plan.js'
+import { barriers, rankPlans } from './carry.js'
 
 export const bounds = ['low','mid','high']
 export const dots = [[.12,.12],[.88,.12],[.5,.5],[.12,.88],[.88,.88]]
@@ -48,8 +49,9 @@ export function analyze(site) {
       row.scores=row.scores.map((sum,i)=>Math.max(0,Math.min(1,sum/(site.breaks[i][1]-site.breaks[i][0]))))
     }
   }
-  const solutions=Object.fromEntries(bounds.map(k=>[k,solvePairs(rows[k],site.limit)]))
-  return {ok:true,rows,solutions,signals,minimum,records, ...solutions.low}
+  const blocked=barriers(site)
+  const solutions=Object.fromEntries(bounds.map(k=>[k,rankPlans(rows[k],site.limit,blocked)]))
+  return {ok:true,rows,blocked,solutions,signals,minimum,records, ...solutions.low}
 }
 export const indices = p => [p.a,p.b]
 export const equals = (p,chosen)=>!!p && p.a===chosen[0] && p.b===chosen[1]
@@ -74,27 +76,27 @@ export function frame(site,m,which='low'){
   return {sun,blocks,polys,floor,readings}
 }
 
-// A vertical test ray from each of the five marks toward the Sun, independent
-// of the polygon integral. Boundaries count as shade, including grazing rays.
-export function shadowAt(x,y,z,blocks,ray) {
-  if (!ray) return null
-  for(const block of blocks) {
-    if(block.h <= z) continue
-    let start=0,end=block.h-z
-    for(const [p,speed,lower,upper] of [
-      [x,-ray.x,block.x,block.x+block.w],[y,-ray.y,block.y,block.y+block.d]
-    ]) {
-      if(Math.abs(speed)<1e-14) {
-        if(p<lower || p>upper){end=-1;break}
-      } else {
-        const u=(lower-p)/speed,v=(upper-p)/speed
-        start=Math.max(start,Math.min(u,v))
-        end=Math.min(end,Math.max(u,v))
-      }
+// Trace each point towards the Sun independently of the area integral.
+// The parameter of the ray is vertical rise. A grazing ray counts as shade.
+export function threshold(x,y,z,block,ray) {
+  let start=0,end=Infinity
+  for(const [p,speed,lower,upper] of [
+    [x,-ray.x,block.x,block.x+block.w],[y,-ray.y,block.y,block.y+block.d]
+  ]) {
+    if(Math.abs(speed)<1e-14) {
+      if(p<lower || p>upper)return Infinity
+    }else{
+      const u=(lower-p)/speed,v=(upper-p)/speed
+      start=Math.max(start,Math.min(u,v))
+      end=Math.min(end,Math.max(u,v))
     }
-    if(start<=end) return true
   }
-  return false
+  return start<=end?z+start:Infinity
+}
+
+export function shadowAt(x,y,z,blocks,ray) {
+  if(!ray)return null
+  return blocks.some(b=>b.h>z && b.h>=threshold(x,y,z,b,ray))
 }
 
 export function markReadings(site,chosen,i) {
@@ -106,10 +108,11 @@ export function markReadings(site,chosen,i) {
   const lo=shifted(site,'low'),hi=shifted(site,'high')
   const marks=dots.map(([u,v])=>{
     const x=table.x+u*table.w, y=table.y+v*table.d
-    const shadow=list=>shadowAt(x,y,table.h,list,sun.ray)
-    return {x,y,u,v,code:shadow(site.blocks)?'d':'s', uncertain:shadow(lo)!==shadow(hi)}
+    const heights=site.blocks.map(b=>threshold(x,y,table.h,b,sun.ray))
+    const shadow=list=>list.some((b,j)=>b.h>=heights[j])
+    return {x,y,u,v,heights,code:shadow(site.blocks)?'d':'s', uncertain:shadow(lo)!==shadow(hi)}
   })
-  return {minute, table, sun, marks}
+  return {minute, table, sun, marks, lo:lo.map(b=>b.h), hi:hi.map(b=>b.h)}
 }
 
 export function countChecks(markup, slots) {
@@ -123,4 +126,29 @@ export function countChecks(markup, slots) {
     else if(seen!==mark.code) r.outside++
   }))
   return r
+}
+
+// Is there a SINGLE set of block heights explaining all marks in both breaks?
+// Sun imposes strict upper bounds for every block on its line of sight.
+// Shade needs any one reachable block. Raising any admissible block can only
+// add shade, so all individually reachable shade marks can coexist. Reuse the
+// largest required threshold for each block as a concrete witness.
+export function reconcile(markup,slots) {
+  const {lo,hi}=markup[0]
+  const observations=[]
+  markup.forEach(({marks},i)=>marks.forEach((m,k)=>{
+    const code=slots[i][k]
+    if(code!=='?')observations.push({i,k,code,heights:m.heights})
+  }))
+  const sun=observations.filter(o=>o.code==='s')
+  const tops=lo.map((_,j)=>Math.min(...sun.map(o=>o.heights[j])))
+  const failed=sun.filter(o=>lo.some((height,j)=>height>=o.heights[j]))
+  const witness=lo.slice()
+  for(const o of observations) {
+    if(o.code!=='d')continue
+    const j=hi.findIndex((height,k)=>o.heights[k]<=height && o.heights[k]<tops[k])
+    if(j<0)failed.push(o)
+    else witness[j]=Math.max(witness[j],o.heights[j])
+  }
+  return {possible:!failed.length,failed:failed.map(({i,k})=>[i,k]),witness:failed.length?null:witness}
 }
