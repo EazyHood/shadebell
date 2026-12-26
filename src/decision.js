@@ -67,7 +67,7 @@ export function answer(data){
       ${btn('field','sheet',t('Field sheet','Ficha de campo'),'primary')}
     </div>
     <button type="button" class="assume" data-a="compare">${ico('info',17)}
-      <span>${lowerLabel(site)} · ${t('Limit','Límite')} ${measure(site.limit)} m</span>
+      <span>${lowerLabel(site)} · ${t('Limit','Límite')}&nbsp;${measure(site.limit)}&nbsp;m</span>
     </button>
   </div>`
 }

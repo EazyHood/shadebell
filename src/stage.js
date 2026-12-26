@@ -41,7 +41,7 @@ export function boardMarkup(site, sample){
         <div class="instant"><strong id="fraction">—</strong><span id="what"></span></div>
       </div>
       <div class="scrub">
-        <svg aria-hidden="true" viewBox="0 0 600 44" preserveAspectRatio="none" id="strip"></svg>
+        <svg aria-hidden="true" viewBox="12 0 576 44" preserveAspectRatio="none" id="strip"></svg>
         <input type="range" min="${b1[0]}" max="${b2[1]-1}" step="1" id="clock" aria-label="${t('Local time','Hora local')}"/>
       </div>
       <div class="milestones">
@@ -109,7 +109,10 @@ export function makeBoard(data,announce) {
       project=(x,y)=>map(x,y).map((v,i)=>v+.04*(i?h:w))
     }
     const points=site.spots.map((p,i)=>project(p.x,p.y,i===which?site.table.h+.05:0))
-    const marks=placePins(points,w,h,labels[0].offsetWidth||33)
+    by('compass').innerHTML=compass(theta,nowFrame.sun.az,!!nowFrame.sun.ray)
+    const badge=by('compass').getBoundingClientRect(),bounds=stage.getBoundingClientRect()
+    const marks=placePins(points,w,h,labels[0].getBoundingClientRect().width||34,
+      {right:badge.right-bounds.left,bottom:badge.bottom-bounds.top})
     const links=[]
     labels.forEach((el,i)=>{
       const [x,y]=marks[i],[u,v]=points[i]
@@ -119,7 +122,6 @@ export function makeBoard(data,announce) {
       links.push(`<g fill="none" stroke="#fff9de"><path d="M${x} ${y}L${u} ${v}" stroke-width="3.4"/><path d="M${x} ${y}L${u} ${v}" stroke="#193e35" stroke-width="1.6"/><circle cx="${u}" cy="${v}" r="3" stroke-width="1.6" fill="#173d34"/></g>`)
     })
     by('guides').innerHTML=links.join('')
-    by('compass').innerHTML=compass(theta,nowFrame.sun.az,!!nowFrame.sun.ray)
     by('compass').title=t('Sun bearing ','Rumbo solar ')+fix(nowFrame.sun.az)+'° · '+t('Elevation ','Elevación ')+fix(nowFrame.sun.alt)+'°'
   }
   function set(m){

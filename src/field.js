@@ -9,8 +9,8 @@ export function meaning(code) {
 export function summaryCheck(measures,checks) {
   const n=countChecks(measures,checks)
   if(!n.noted) return t('No observations recorded. Predictions use the entered heights.','Sin observaciones. Las predicciones usan las alturas indicadas.')
-  const str=t(`${n.noted}/10 recorded · ${n.match} match the entered heights.`,
-    `${n.noted}/10 anotados · ${n.match} coinciden con las alturas indicadas.`)
+  const str=t(`${n.noted}/10 recorded · ${n.match} ${n.match===1?'match':'matches'} at entered heights.`,
+    `${n.noted}/10 anotados · ${n.match} ${n.match===1?'coincidencia':'coincidencias'} con las alturas indicadas.`)
   const result=reconcile(measures,checks)
   if(result.possible)return str+t(' A single set of heights in range could explain all marks.',' Un mismo conjunto de alturas dentro del margen podría explicar todas las marcas.')
   const issue=n.outside?t(` ${n.outside} outside the height range individually.`,` ${n.outside} fuera del margen por separado.`):

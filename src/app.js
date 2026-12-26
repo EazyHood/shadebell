@@ -152,8 +152,11 @@ function choose(choice,mode,limit=data.site.limit){
     const fraction=Math.min(p[choice[0]].scores[0],p[choice[1]].scores[1])
     announce(route(...choice)+' · '+t('Lower break mean ','Recreo con menos sombra ')+percent(fraction))
     let target=document.querySelector(`[data-mode="${mode}"]`)
-    if(!target)target=document.querySelector(`[data-a="spot"][data-i="${choice[0]}"]`)
-    if(target && (src || mode!=='picked')) target.focus({preventScroll:true})
+    if(!target)target=document.querySelector('.moment')
+    if(target && (src || mode!=='picked')){
+      target.focus({preventScroll:true})
+      if(src && matchMedia('(max-width:980px)').matches)target.scrollIntoView({block:'nearest'})
+    }
   }
   if(!same&&recorded())confirmReplace(t('A different pair clears the current field marks. Save the plan first to keep your visit.','Otro par borra las observaciones. Guarda el plano antes para conservar la visita.'),next)
   else next()

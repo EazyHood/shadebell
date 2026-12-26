@@ -42,13 +42,17 @@ function input(s,path,label,kind='number',attr='') {
   const value=kind==='time' ? Number.isFinite(raw)?toHHMM(raw):'' : typeof raw==='number'&&!Number.isFinite(raw)?'':raw
   return `<label><span>${label}</span><input type="${kind}" value="${esc(value)}" data-path="${path}" ${kind==='number'?'step="any" inputmode="decimal"':''} ${attr} required autocomplete="off"></label>`
 }
+function signedInput(s,key,label) {
+  const alt=key==='lat'?t('Reverse latitude sign','Cambiar signo de latitud'):t('Reverse longitude sign','Cambiar signo de longitud')
+  return `<div class="axis-field">${input(s,key,label)}<button type="button" aria-label="${alt}" title="${alt}" data-a="sign" data-axis="${key}">±</button></div>`
+}
 function yardFields(s) {
   const offsets=Array.from({length:105},(_,i)=>i*15-720)
   return `<div class="two">
     ${input(s,'name',t('Place name','Nombre'),'text','maxlength="36"')}
     ${input(s,'date',t('Date','Fecha'),'date','min="2000-01-01" max="2099-12-31"')}
-    ${input(s,'lat',t('Latitude °','Latitud °'))}
-    ${input(s,'lon',t('Longitude °','Longitud °'))}
+    ${signedInput(s,'lat',t('Latitude °','Latitud °'))}
+    ${signedInput(s,'lon',t('Longitude °','Longitud °'))}
     <label>${t('Offset on that date','Desfase de ese día')}<select data-path="offset">${offsets.map(n=>`<option value="${n}" ${n===s.offset?'selected':''}>${utc(n)}</option>`).join('')}</select></label>
     ${input(s,'heading',t('Grid bearing °','Rumbo del plano °'))}
     </div><p class="caption">${t('South and west are negative. Enter the angle of grid up from true north, clockwise. Use 0° for north. Check daylight saving for this date.','Sur y oeste son negativos. Mide el rumbo de la parte superior desde el norte real, en sentido horario. Usa 0° para norte. Confirma el horario de verano de la fecha.')}</p>
@@ -168,7 +172,25 @@ export function activateEditor(source,apply,initial='yard') {
     paint()
   })
   function action(act,el){
-    if(act==='section'){switchTo(el.dataset.tab);return}
+    if(act==='sign'){
+      const axis=el.dataset.axis
+      if(Number.isFinite(draft[axis])&&draft[axis]!==0){
+        const old=structuredClone(draft)
+        draft[axis]*=-1
+        fields.querySelector(`[data-path="${axis}"]`).value=String(draft[axis])
+        save(old)
+        paint()
+      }
+      pick(axis)
+      return
+    }
+    if(act==='section'){
+      const list=editor.querySelector('.edit-list')
+      const dy=list.getBoundingClientRect().top-editor.getBoundingClientRect().top
+      if(dy<0)editor.scrollTop+=dy
+      switchTo(el.dataset.tab)
+      return
+    }
     if(act==='selectObj'){switchTo(tab,+el.dataset.i);pick(tab+'s.'+active[tab]+(tab==='spot'?'.name':'.x'));return}
     if(act==='add'){
       if(issues(draft).length){by('error').focus();return}

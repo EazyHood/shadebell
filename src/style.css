@@ -59,7 +59,7 @@ main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(385px,1fr);gap:cl
 .venue:hover .ico{transform:translateY(2px)}
 .board-top>div{min-width:0}
 .board-top .lite{flex:none}
-.viewer{position:relative;flex:1;min-height:clamp(330px,28vw,515px);isolation:isolate;margin:0 -1%}
+.viewer{position:relative;flex:1;min-height:clamp(300px,min(27vw,45svh),515px);isolation:isolate;margin:0 -1%}
 .viewer::before{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background-image:radial-gradient(ellipse,#43665548 .8px,transparent 1px);
@@ -97,11 +97,11 @@ main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(385px,1fr);gap:cl
 .instant{display:flex;flex-direction:column;min-width:109px}
 .instant strong{font-size:26px;font-weight:750;line-height:1.1;letter-spacing:-.036em}
 .scrub{height:46px;position:relative}
-.scrub svg{height:100%;width:100%;position:absolute;display:block}
-input[type=range]{position:absolute;inset:4px 0 0;width:100%;height:100%;margin:0;cursor:ew-resize;appearance:none;touch-action:pan-y;background:transparent;outline-offset:1px}
+.scrub svg{height:100%;width:calc(100% - 23px);position:absolute;left:11.5px;overflow:visible;display:block}
+input[type=range]{position:absolute;inset:12.5% 0 auto;width:100%;height:100%;margin:0;cursor:ew-resize;appearance:none;touch-action:pan-y;background:transparent;outline-offset:1px}
 input[type=range]::-webkit-slider-runnable-track{background:transparent;height:23px}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:23px;height:23px;cursor:grab;background-color:#ffbe47;border:2px solid #174035;box-shadow:0 0 0 2px white,0 2px 4px #163e3644;border-radius:50%}
-input[type=range]::-moz-range-thumb{background:var(--honey);border:2px solid #163e36;width:21px;height:21px;border-radius:50%}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;background:var(--honey);border:2px solid #163e36;width:23px;height:23px;border-radius:50%}
 .milestones{padding:0 1px;margin-top:-3px}
 .milestones button{font-size:14px;min-height:28px;color:#52665e;position:relative}
 .milestones button i{width:7px;height:7px;display:inline-block;border-radius:50%;background:#7a9a86}
@@ -224,6 +224,12 @@ dialog.pop-edit{width:min(1170px,96vw)}
 #fields .caption{font-size:13.5px}
 #fields h3:not(:first-child){margin-top:.45em}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.axis-field{display:flex;align-items:end;gap:6px;min-width:0}
+.axis-field label{min-width:0;flex:1}
+.axis-field input[type=number]{appearance:textfield}
+.axis-field input::-webkit-inner-spin-button{appearance:none}
+.axis-field button{min-width:40px;height:42px;border-radius:9px;background:#edf1e8;border:1px solid #aebda9;font-size:17px}
+.axis-field button:hover{background:#dce7dc}
 .obj-pick{display:flex;flex-wrap:wrap;gap:6px}
 .obj-pick button{width:39px;height:39px;border-radius:50%;border:1px solid #97ab96}
 .obj-bar button[data-a=remove]{color:#9b341b}
@@ -271,7 +277,7 @@ dialog.pop-field{width:min(887px,96vw)}
 .standalone .sheet-paper{width:min(900px,96vw);margin:auto}
 
 /* Narrow and short workspaces */
-@media (min-width:981px) and (max-height:825px){
+@media (min-width:981px) and (max-height:864px){
   .nav{min-height:67px}
   main{margin:18px 0}
   .slip{padding:clamp(20px,1.95vw,32px);gap:10px}

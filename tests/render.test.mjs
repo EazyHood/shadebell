@@ -10,6 +10,7 @@ const {csv}=await import('../src/files.js')
 const {sheetPaper,fieldHTML,summaryCheck}=await import('../src/field.js')
 const {rankHTML,answer}=await import('../src/decision.js')
 const {boardMarkup}=await import('../src/stage.js')
+const {placePins}=await import('../src/map.js')
 const data=site=>{
   const study=analyze(site)
   return {site,study,plan:study.ok?indices(study.best):[0,0],mode:'best',checks:blankLog(),minute:570}
@@ -18,9 +19,9 @@ test('trip distance preserves the entered rejection boundary in both languages',
   const s=siteFrom();s.limit=11.499
   const d=data(s)
   assert.deepEqual(d.plan,[0,1])
-  assert.match(answer(d),/Limit 11\.499 m/)
+  assert.match(answer(d),/Limit&nbsp;11\.499&nbsp;m/)
   swapLanguage()
-  try{assert.match(answer(d),/Límite 11,499 m/)}finally{swapLanguage()}
+  try{assert.match(answer(d),/Límite&nbsp;11,499&nbsp;m/)}finally{swapLanguage()}
 })
 test('a label is text throughout, even if pasted from markup',()=>{
   const s=siteFrom()
@@ -92,4 +93,17 @@ test('night and labels near a percent boundary cannot imply certainty',()=>{
   assert.equal(percent(.999999),'>99.9%')
   assert.equal(percent(.000001),'<0.1%')
   assert.equal(percent(null),'—')
+})
+test('12 pins at the edge of a phone screen stay separate and clear of north',()=>{
+  for(const [w,h,d,corner] of [[308,240,34,46],[256,240,34,46],[374,278,34,46],[625,329,38,64],[1050,475,43,69]]){
+    for(const [x,y] of [[.01,.005],[.99,.003],[.95,.97],[.02,.96],[.5,.5],[.16,.07]]){
+      const pins=placePins(Array.from({length:12},(_,i)=>[w*x+i*.27,y*h]),w,h,d,{right:corner,bottom:corner})
+      assert.equal(pins.length,12)
+      pins.forEach(([u,v],i)=>{
+        assert.ok(u>corner+d/2 || v>corner+d/2)
+        assert.ok(u>=d/2&&u<=w-d/2&&v>=d/2&&v<=h-d/2)
+        for(const [a,b] of pins.slice(0,i))assert.ok(Math.hypot(u-a,v-b)>=d*1.12)
+      })
+    }
+  }
 })

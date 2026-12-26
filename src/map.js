@@ -76,20 +76,44 @@ export function planPoint(site,w,h) {
   const scale=Math.min(w/site.width,h/site.depth)
   return (x,y)=>[w*.5+(x-site.width/2)*scale,h*.5+(y-site.depth/2)*scale]
 }
-export function placePins(points,width,height,d) {
+export function placePins(points,width,height,d,compass={right:width*.01+56,bottom:height*.06+56}) {
   const slots=[]
+  // Reserve the compass and separate the hit targets, even if a set of
+  // full-size tables projects to a few pixels near the edge of a large yard.
+  const inset=.58*d, step=1.14*d
+  const spotOK=(px,py)=>!(px<compass.right+inset && py<compass.bottom+inset)
+  const free=(px,py)=>spotOK(px,py)&&slots.every(([a,b])=>(px-a)**2+(py-b)**2>=step*step)
   for(const [x,y] of points) {
     const base=[x,y-d*.97]
-    let best=[x,y],least=Infinity
-    for(let i=-1;i<72;i++) {
-      const angle=i*Math.PI/6, r=i<0?0:d*.5*(1+Math.floor(i/12))
-      const px=clamp(base[0]+r*Math.cos(angle),d*.56,width-d*.56)
-      const py=clamp(base[1]+r*Math.sin(angle),d*.56,height-d*.56)
+    let best,least=Infinity
+    function offer(px,py) {
+      if(!free(px,py))return
       let cost=Math.hypot(base[0]-px,base[1]-py)
-      for(const [a,b] of slots)cost+=Math.max(0,d*1.06-Math.hypot(px-a,py-b))*8
+      if(cost>=least)return
       for(const [a,b] of points)cost+=Math.max(0,d*.63-Math.hypot(px-a,py-b))*3
       if (cost<least){best=[px,py];least=cost}
-      if(!cost)break
+    }
+    for(let i=-1;i<72;i++) {
+      const angle=i*Math.PI/6, r=i<0?0:d*.5*(1+Math.floor(i/12))
+      offer(clamp(base[0]+r*Math.cos(angle),inset,width-inset),
+        clamp(base[1]+r*Math.sin(angle),inset,height-inset))
+      if(!least)break
+    }
+    if(!best||least>2.5*d){
+      const nx=Math.ceil((width-2*inset)/(.52*d)),ny=Math.ceil((height-2*inset)/(.52*d))
+      for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)
+        offer(inset+(width-2*inset)*i/nx,inset+(height-2*inset)*j/ny)
+    }
+    if(!best){
+      // If a greedy placement boxed us in, repack all points together.
+      const cells=[]
+      for(let v=inset;v<=height-inset;v+=step+.02)
+        for(let u=inset;u<=width-inset;u+=step+.02)if(spotOK(u,v))cells.push([u,v])
+      return points.map(([a,b])=>{
+        const distance=([u,v])=>(a-u)**2+(b-v)**2
+        cells.sort((p,q)=>distance(p)-distance(q))
+        return cells.shift()??[a,b]
+      })
     }
     slots.push(best)
   }
